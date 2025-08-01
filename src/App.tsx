@@ -27,6 +27,7 @@ import './App.css';
 import ClientRegister from './components/Auth/ClientRegister';
 import ArtisanRegister from './components/Auth/ArtisanRegister';
 import RegisterChoice from './components/Auth/RegisterChoice';
+import Profile from './components/Profile/Profile';
 
 interface HideOnScrollProps {
   children: React.ReactElement;
@@ -44,7 +45,8 @@ function HideOnScroll(props: HideOnScrollProps) {
 }
 
 const App: React.FC = () => {
-  const isLoggedIn = !!localStorage.getItem('token');
+  const [isLoggedIn, setIsLoggedIn] = useState(!!localStorage.getItem('token'));
+  const [username, setUsername] = useState(localStorage.getItem('username') || '');
   const [mobileMenuAnchorEl, setMobileMenuAnchorEl] = useState<null | HTMLElement>(null);
   const [userMenuAnchorEl, setUserMenuAnchorEl] = useState<null | HTMLElement>(null);
   const [scrolled, setScrolled] = useState(false);
@@ -59,9 +61,30 @@ const App: React.FC = () => {
       }
     };
 
+    const handleAuthChange = () => {
+      setIsLoggedIn(!!localStorage.getItem('token'));
+      setUsername(localStorage.getItem('username') || '');
+    };
+
     window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
+    window.addEventListener('authStateChanged', handleAuthChange);
+    
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('authStateChanged', handleAuthChange);
+    };
   }, []);
+
+  const handleLogout = () => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('userType');
+    localStorage.removeItem('username');
+    localStorage.removeItem('userId');
+    handleUserMenuClose();
+    setIsLoggedIn(false);
+    setUsername('');
+    window.location.href = '/';
+};
 
   const handleMobileMenuOpen = (event: React.MouseEvent<HTMLElement>) => {
     setMobileMenuAnchorEl(event.currentTarget);
@@ -77,12 +100,6 @@ const App: React.FC = () => {
 
   const handleUserMenuClose = () => {
     setUserMenuAnchorEl(null);
-  };
-
-  const handleLogout = () => {
-    localStorage.removeItem('token');
-    handleUserMenuClose();
-    window.location.reload();
   };
 
   return (
@@ -126,14 +143,31 @@ const App: React.FC = () => {
 
                 {isMobile ? (
                   <>
+                    {isLoggedIn && (
+                      <Typography 
+                        variant="body2" 
+                        sx={{ 
+                          color: 'white',
+                          mr: 1,
+                          fontWeight: 'medium'
+                        }}
+                      >
+                        {username}
+                      </Typography>
+                    )}
                     <IconButton
                       size="large"
                       edge="end"
                       color="inherit"
                       aria-label="menu"
                       onClick={handleMobileMenuOpen}
+                      sx={isLoggedIn ? {
+                        '& .MuiSvgIcon-root': {
+                          fontSize: 32 // Agrandir l'icône pour les utilisateurs connectés
+                        }
+                      } : {}}
                     >
-                      <MenuIcon />
+                      {isLoggedIn ? <AccountCircleIcon /> : <MenuIcon />}
                     </IconButton>
                     <Menu
                       anchorEl={mobileMenuAnchorEl}
@@ -141,7 +175,16 @@ const App: React.FC = () => {
                       onClose={handleMobileMenuClose}
                     >
                       {isLoggedIn ? (
-                        <MenuItem onClick={handleLogout}>Déconnexion</MenuItem>
+                        <>
+                          <MenuItem 
+                            component={Link} 
+                            to="/profile" 
+                            onClick={handleMobileMenuClose}
+                          >
+                            Mon Profil
+                          </MenuItem>
+                          <MenuItem onClick={handleLogout}>Déconnexion</MenuItem>
+                        </>
                       ) : (
                         <>
                           <MenuItem 
@@ -166,20 +209,45 @@ const App: React.FC = () => {
                   <>
                     {isLoggedIn ? (
                       <>
-                        <IconButton
-                          size="large"
-                          edge="end"
-                          color="inherit"
-                          aria-label="account"
-                          onClick={handleUserMenuOpen}
-                        >
-                          <AccountCircleIcon />
-                        </IconButton>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                          <Typography 
+                            variant="subtitle1" 
+                            sx={{ 
+                              color: 'white',
+                              fontWeight: 'medium',
+                              display: 'block' // Afficher sur tous les écrans
+                            }}
+                          >
+                            {username}
+                          </Typography>
+                          <IconButton
+                            size="large"
+                            edge="end"
+                            color="inherit"
+                            aria-label="account"
+                            onClick={handleUserMenuOpen}
+                            sx={{ 
+                              padding: 0.5,
+                              '& .MuiSvgIcon-root': {
+                                fontSize: 40 // Agrandir l'icône de profil
+                              }
+                            }}
+                          >
+                            <AccountCircleIcon />
+                          </IconButton>
+                        </Box>
                         <Menu
                           anchorEl={userMenuAnchorEl}
                           open={Boolean(userMenuAnchorEl)}
                           onClose={handleUserMenuClose}
                         >
+                          <MenuItem 
+                            component={Link} 
+                            to="/profile" 
+                            onClick={handleUserMenuClose}
+                          >
+                            Mon Profil
+                          </MenuItem>
                           <MenuItem onClick={handleLogout}>Déconnexion</MenuItem>
                         </Menu>
                       </>
@@ -220,7 +288,8 @@ const App: React.FC = () => {
               <Route path="/register" element={<RegisterChoice />} />
               <Route path="/register/client" element={<ClientRegister />} />
               <Route path="/register/artisan" element={<ArtisanRegister />} />
-              <Route path="/product/:id" element={<ProductDetail />} /> {/* Ajouter cette ligne */}
+              <Route path="/product/:id" element={<ProductDetail />} /> 
+              <Route path="/profile" element={<Profile />} />
             </Routes>
           </Container>
         </Box>
@@ -230,3 +299,14 @@ const App: React.FC = () => {
 };
 
 export default App;
+
+// Add the Profile route in the Routes section
+<Routes>
+  <Route path="/" element={<Dashboard />} />
+  <Route path="/login" element={<Login />} />
+  <Route path="/register" element={<RegisterChoice />} />
+  <Route path="/register/client" element={<ClientRegister />} />
+  <Route path="/register/artisan" element={<ArtisanRegister />} />
+  <Route path="/product/:id" element={<ProductDetail />} />
+  <Route path="/profile" element={<Profile />} />
+</Routes>

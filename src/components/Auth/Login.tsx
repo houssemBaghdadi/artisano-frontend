@@ -29,23 +29,16 @@ const Login: React.FC = () => {
     const [error, setError] = useState('');
     const [showPassword, setShowPassword] = useState(false);
 
-    // Add this function to determine user type after login
-    const handleLoginSuccess = (userType: UserType) => {
-        // Redirect based on user type
-        if (userType === UserType.ARTISAN) {
-            navigate('/artisan-dashboard');
-        } else {
-            navigate('/');
-        }
-    };
-
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         try {
             const response = await login({ email, password });
-            // Store user type in localStorage for future use
+            // Store user type, username, and ID in localStorage for future use
             localStorage.setItem('userType', response.user.userType);
-            handleLoginSuccess(response.user.userType);
+            localStorage.setItem('username', response.user.username);
+            localStorage.setItem('userId', response.user.id.toString());
+            // Forcer un rechargement de la page pour s'assurer que tout est mis à jour
+            window.location.href = '/';
         } catch (err) {
             setError('Invalid email or password');
         }
